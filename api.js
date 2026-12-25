@@ -27,7 +27,7 @@ const api = (() => {
   let busy = null;                       // one refresh at a time, because a refresh token works once
   const refresh = () => busy = busy || call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: { refresh_token: s.r } })
     .then(save, () => save(null)).finally(() => { busy = null; });
-  const here = () => location.origin + location.pathname;
+  const here = () => location.origin + ROOT;
   return {
     user: () => s && s.u,
     signedIn: () => !!s,

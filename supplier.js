@@ -47,7 +47,7 @@ const MAIL = {
   },
 };
 const mailLink = (to, key, v = {}) => {
-  const [s, b] = MAIL[key][LANG === 'hr' ? 'hr' : 'en'].map((x) => x.replace(/\{(\w+)\}/g, (_, n) => ({ site: location.origin + location.pathname, pct: CX.commission, ...v })[n] ?? ''));
+  const [s, b] = MAIL[key][LANG === 'hr' ? 'hr' : 'en'].map((x) => x.replace(/\{(\w+)\}/g, (_, n) => ({ site: location.origin + ROOT, pct: CX.commission, ...v })[n] ?? ''));
   return `<a class="btn sm ghost" href="mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(s)}&body=${encodeURIComponent(b)}">${t('m_' + key)}</a>`;
 };
 const mailRow = (links) => `<p class="mails"><b>${t('mailTo')}:</b> ${links.join(' ')}</p>`;

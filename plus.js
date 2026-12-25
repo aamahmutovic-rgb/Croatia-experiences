@@ -77,7 +77,7 @@ forms.commission = async (f) => { await api.fn('set_my_commission', { p_pct: +f.
 const withQr = (b, h) => !b.review_token || !['confirmed', 'completed'].includes(b.status) ? h : h.replace(/<\/div><\/article>$/, (b.reviewed ? `<span class="chip live">${t('ratedB')}</span>` : btn('qr', 'qrB', { k: b.review_token }, 'sm ghost')) + '</div></article>');
 portal.bookings = async () => { const l = await api.fn('my_bookings_v2'); return l.length ? `<div class="list">${l.map((b) => withQr(b, bookingRow(b))).join('')}</div>` : blank('noBook'); };
 admin.bookings = async () => (await api.get('bookings?select=*,tours(title),reviews(id)&order=created_at.desc&limit=300')).map((b) => withQr({ ...b, reviewed: !!(b.reviews && (!Array.isArray(b.reviews) || b.reviews.length)) }, bookingRow({ ...b, tour: b.tours.title }, true)));
-clicks.qr = (b) => { const u = `${location.origin}${location.pathname}?r=${b.dataset.k}`, d = document.createElement('div'); d.className = 'qrbox';
+clicks.qr = (b) => { const u = `${location.origin}${ROOT}?r=${b.dataset.k}`, d = document.createElement('div'); d.className = 'qrbox';
   d.innerHTML = `${qrSvg(u)}<p>${t('qrL')}</p><p><a href="${esc(u)}">${esc(u)}</a></p>`; b.closest('article').after(d); b.remove(); };
 
 // Portal: a discount per tour, saved without sending the tour back to review

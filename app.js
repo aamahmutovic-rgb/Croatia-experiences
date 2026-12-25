@@ -220,19 +220,32 @@ function shell(q) {
     <div class="legal"><span>© ${new Date().getFullYear()} ${CX.name}</span><nav>${a('privacy', 'privacy')}${a('credits', 'credits')}</nav></div></div>`;
 }
 async function render(top = true) {
-  const q = new URLSearchParams(location.search), p = q.get('tour') ? 'tour' : q.get('r') ? 'rate' : q.get('p') || (q.get('city') ? 'city' : 'home');
+  const q = new URLSearchParams(location.search), own = location.pathname.slice(ROOT.length).match(/^(tour\/)?([a-z0-9-]+)\/$/);
+  if (own && !q.get('p') && !q.get('tour') && !q.get('r')) q.set(own[1] ? 'tour' : 'city', own[2]);   // a town or a tour at its own address
+  const p = q.get('tour') ? 'tour' : q.get('r') ? 'rate' : q.get('p') || (q.get('city') ? 'city' : 'home');
   document.title = `${p === 'home' ? '' : t(({ how: 'howT', login: 'loginT', suppliers: 'forSuppliers', apply: 'applyT', rate: 'rateT' })[p] || p) + ' | '}${CX.name}`;
   shell(q); document.body.classList.toggle('is-home', p === 'home');
   const m = $('#main'), page = Object.hasOwn(pages, p) && p !== 'ask' ? pages[p] : pages.missing;
   try { m.innerHTML = await page(q); } catch (e) { m.innerHTML = `<div class="wrap narrow"><p class="empty">${esc(problem(e))}</p></div>`; }
   if (top) { scrollTo(0, 0); if (render.moved) m.focus({ preventScroll: true }); }
   listTours(); calcRun(); estimate();
+  const can = document.querySelector('link[rel=canonical]'); if (can) can.href = location.origin + location.pathname + location.search;
+  document.querySelectorAll('a[href^="?city="], a[href^="?tour="]').forEach((a) => { if (!a.closest('svg')) a.setAttribute('href', nice(a.getAttribute('href'))); });
 }
-function go(u) { history.pushState(null, '', u); render.moved = true; return render(); }
+// Towns and bookable tours have their own address (split/, tour/blue-cave/); everything else stays a query on the home address
+function nice(u) {
+  const q = new URLSearchParams(u), c = q.get('city'), s = q.get('tour');
+  if (u[0] !== '?' || q.get('p') || q.get('r')) return u;
+  if (s && [...q.keys()].length === 1 && D.tours.some((x) => x.slug === s && isOpen(x))) return `tour/${s}/`;
+  if (c && !s && D.cities.some((x) => x.slug === c)) { q.delete('city'); return `${c}/${[...q.keys()].length ? '?' + q : ''}`; }
+  return u;
+}
+function go(u) { history.pushState(null, '', u === '?' ? ROOT : nice(u)); render.moved = true; return render(); }
 
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('a[href^="?"]');
-  if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); go(a.getAttribute('href') === '?' ? location.pathname : a.getAttribute('href')); return; }
+  const a = e.target.closest('a[href]'), h = a ? a.getAttribute('href') : '';
+  if (h[0] === '#' && h.length > 1) { e.preventDefault(); const el = document.getElementById(h.slice(1)); if (el) { el.scrollIntoView(); el.focus({ preventScroll: true }); } return; }   // with a <base>, a bare #link would leave the page
+  if (a && (h[0] === '?' || /^(tour\/)?[a-z0-9-]+\/(\?.*)?$/.test(h)) && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); go(h); return; }
   const b = e.target.closest('[data-c]');
   if (b) run(b, () => clicks[b.dataset.c](b));
 });
@@ -252,6 +265,8 @@ async function start() {
     const cols = 'id,slug,supplier_name,city,category,title,description,hours,price_eur,price_high_eur,price_unit,child_discount,max_guests,meeting_point,includes,route,languages,schedule,images,credit,kind,featured,commission_pct,rating_avg,rating_count,bestseller,ext_rating,ext_count,ext_source,discount_pct';
     [D.cities, D.tours, D.admin] = await Promise.all([api.get('cities?order=sort,name'), api.get(`tours?status=eq.live&select=${cols}&order=featured.desc,created_at,title&limit=1000`), api.signedIn() ? api.fn('am_i_admin').catch(() => false) : false]);
   } catch { shell(new URLSearchParams()); $('#main').innerHTML = `<div class="wrap narrow"><p class="empty">${t('e_load')}</p></div>`; return; }
-  D.tours.sort(rank); render();
+  D.tours.sort(rank);
+  if (location.pathname === ROOT && location.search && nice(location.search) !== location.search) history.replaceState(null, '', nice(location.search));   // old ?city= and ?tour= links move to the page's own address
+  render();
 }
 addEventListener('DOMContentLoaded', start);

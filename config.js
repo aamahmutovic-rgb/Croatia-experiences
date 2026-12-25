@@ -6,3 +6,7 @@ const CX = {
   commission: 10,
   contact: 'booking@dubrovnik-boat-trips.com',
 };
+
+// The site's own folder, so town and tour pages at their own addresses still find everything.
+const ROOT = new URL('.', document.currentScript.src).pathname;
+{ const b = document.querySelector('base') || document.head.insertBefore(document.createElement('base'), document.head.firstChild); b.href = location.origin + ROOT; }
