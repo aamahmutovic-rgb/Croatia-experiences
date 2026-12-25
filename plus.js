@@ -217,3 +217,17 @@ clicks.itAi = async (b) => { const box = b.closest('.itin'), f = b.closest('form
   if (d.includes.length && !f.includes.value.trim()) f.includes.value = d.includes.join('\n');
   const h = f.hours.value; clicks.itMake(box.querySelector('[data-c=itMake]')); if (h) f.hours.value = h; toast(t('aiDone')); };
 document.head.insertAdjacentHTML('beforeend', `<style>.itai{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.itai h4{margin:0 0 4px}.itn{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;box-sizing:border-box;margin-bottom:8px}</style>`);
+
+// Payment: the supplier collects the whole price from the guest (cash included), we only invoice our commission.
+Object.assign(TEXT, {
+  payT: ['You collect the full price. We only invoice our commission.', 'Vi naplaćujete cijeli iznos. Mi fakturiramo samo svoju proviziju.'],
+  payL: ['The guest pays you directly, in cash or by card, however you already work. No money waits with us and there are no payouts to chase. After the tour we invoice you only the commission you chose, from 10%.', 'Gost plaća izravno vama, gotovinom ili karticom, kako već radite. Novac ne stoji kod nas i ne čekate isplate. Nakon ture vam fakturiramo samo proviziju koju ste odabrali, od 10%.'],
+  pay1: ['Cash is fine', 'Gotovina je u redu'], pay1t: ['Take payment on the day, the way your guests are used to.', 'Naplatite na dan ture, onako kako su vaši gosti navikli.'],
+  pay2: ['Your receipt, your guest', 'Vaš račun, vaš gost'], pay2t: ['You issue the receipt to the guest, as for any other sale.', 'Račun gostu izdajete vi, kao i za svaku drugu prodaju.'],
+  pay3: ['Only the commission comes to us', 'Nama ide samo provizija'], pay3t: ['It is worked out on the confirmed booking and shown in your portal before you confirm.', 'Računa se na potvrđenu rezervaciju i vidite je u portalu prije potvrde.'],
+  a1: ['No. A request is free. Once the supplier confirms the date and the price, you pay the supplier directly, in cash or by card, as they offer.', 'Ne. Upit je besplatan. Kad supplier potvrdi termin i cijenu, plaćate izravno supplieru, gotovinom ili karticom, kako on nudi.'],
+  prep3: ['Tax number (OIB) and IBAN, for our commission invoices', 'OIB i IBAN, za naše fakture provizije'],
+});
+const suppliersPage1 = pages.suppliers;
+pages.suppliers = () => suppliersPage1().replace('<div class="wrap"><section>', `<div class="wrap"><section class="paysec"><h2>${t('payT')}</h2><p class="sel">${t('payL')}</p><ol class="steps">${[1, 2, 3].map((i) => `<li><h3>${t('pay' + i)}</h3><p>${t('pay' + i + 't')}</p></li>`).join('')}</ol></section><section>`);
+Object.assign(TEXT, { st2t: ['Add your company, licence, tax details, tours, photos and prices.', 'Dodajte tvrtku, licencu, porezne podatke, ture, fotografije i cijene.'] });
