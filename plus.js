@@ -128,3 +128,53 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #foot .logo{color:#fff;margin-bottom:12px;text-decoration:none}#foot .fsm{margin:0 0 6px;max-width:34ch}#foot .legal nav{display:flex;flex-wrap:wrap;gap:6px 18px}#foot .legal{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;border-top:1px solid rgba(255,255,255,.18);margin-top:30px;padding-top:16px;font-size:.9rem}
 @media (max-width:760px){.collage{grid-template-columns:repeat(5,1fr)}#foot .f4{grid-template-columns:1fr 1fr}#foot .f4>div:first-child{grid-column:1/-1}}
 </style>`);
+
+// Main towns on the home page: photos and a map that work together. Hover, focus or tap a photo or a pin to see the town.
+// Photos are from Wikimedia Commons (credit links to the file page), Dubrovnik is our own.
+Object.assign(TEXT, {
+  m2T: ['Start with the big names', 'Krenite od najpoznatijih'], m2L: ['Twelve towns people come to Croatia for. Pick a photo or a pin on the map.', 'Dvanaest gradova zbog kojih se dolazi u Hrvatsku. Odaberite sliku ili točku na mapi.'],
+  m2Top: ['Top 10 things to do', 'Top 10 stvari za vidjeti'], m2Photo: ['Photo', 'Fotografija'],
+});
+const TOWNS = [["dubrovnik", "", ""], ["split", "c/ce/Splitska_Riva.jpg/960px-Splitska_Riva.jpg", "Riva"], ["zagreb", "e/ef/Zagreb_Church_of_St._Mark_%2834411766366%29.jpg/960px-Zagreb_Church_of_St._Mark_%2834411766366%29.jpg", "St Mark's Church"], ["zadar", "c/c5/Church_of_St._Donatus_in_Zadar_%28by_Pudelek%29.JPG/960px-Church_of_St._Donatus_in_Zadar_%28by_Pudelek%29.JPG", "Church of St Donatus"], ["rovinj", "5/57/Rovinj1.JPG/960px-Rovinj1.JPG", "Church of St Euphemia"], ["pula", "6/61/Croatia_Pula_Temple_of_Roma_and_Augustus_2014-10-11_11-30-05.jpg/960px-Croatia_Pula_Temple_of_Roma_and_Augustus_2014-10-11_11-30-05.jpg", "Temple of Augustus"], ["hvar", "4/41/Spanish_Fortress%2C_Hvar_01.jpg/960px-Spanish_Fortress%2C_Hvar_01.jpg", "Fortica"], ["sibenik", "c/c7/View_of_%C5%A0ibenik.jpg/960px-View_of_%C5%A0ibenik.jpg", "Old town lanes"], ["trogir", "a/a8/Trogir_panorama_1b.jpg/960px-Trogir_panorama_1b.jpg", "Trogir Old Town"], ["korcula", "4/45/Korcula%2C_cathedral_St._Mark.JPG/960px-Korcula%2C_cathedral_St._Mark.JPG", "St Mark's Cathedral"], ["rijeka", "b/be/Trsat%2C_24.6.2006._%281%29.jpg/960px-Trsat%2C_24.6.2006._%281%29.jpg", "Trsat Castle"], ["osijek", "b/b8/Konkatedrala_sv._Petra_i_Pavla_Osijek.jpg/960px-Konkatedrala_sv._Petra_i_Pavla_Osijek.jpg", "Co-cathedral of St Peter and St Paul"]];
+const m2 = { sel: 'dubrovnik' };
+const m2List = () => TOWNS.map(([s, f, n]) => ({ c: D.cities.find((x) => x.slug === s), f, n })).filter((x) => x.c);
+const m2Img = (x, w) => x.f ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${x.f.replace('/960px-', `/${w}px-`)}` : pic('db:hero.jpg');
+const m2Panel = () => { const x = m2List().find((y) => y.c.slug === m2.sel) || m2List()[0], c = x.c, n = D.tours.filter((y) => y.city === c.slug).length;
+  return `<img src="${m2Img(x, 960)}" alt="${esc(x.n ? x.n + ', ' + c.name : c.name)}"><div class="m2txt"><h3>${esc(c.name)}</h3><p>${esc(c.blurb)}</p><p><b>${t('mapN', { n })}</b></p>
+    <div class="m2btn"><a class="btn sm" href="?city=${c.slug}">${esc(t('mapGo', { c: c.name }))}</a>${pages.todo ? `<a class="btn sm ghost" href="?p=todo&city=${c.slug}">${t('m2Top')}</a>` : ''}</div>
+    ${x.f ? `<small>${t('m2Photo')}: <a href="https://commons.wikimedia.org/wiki/File:${x.f.split('/')[2]}" target="_blank" rel="noopener">Wikimedia Commons</a></small>` : ''}</div>`; };
+const m2Pick = (s) => { if (s === m2.sel) return; m2.sel = s; const p = document.getElementById('m2panel'); if (!p) return; p.innerHTML = m2Panel();
+  document.querySelectorAll('[data-m2]').forEach((e) => { const on = e.dataset.m2 === s; e.classList.toggle('sel', on); if (e.tagName === 'BUTTON') e.setAttribute('aria-pressed', on); }); };
+const home0 = pages.home;
+pages.home = async (q) => { const l = m2List(), h = await home0(q); if (!l.length) return h; if (!l.some((x) => x.c.slug === m2.sel)) m2.sel = l[0].c.slug;
+  return h.replace(`<section class="wrap"><h2>${t('timeT')}`, `<section class="wrap m2"><h2>${t('m2T')}</h2><p class="intro">${t('m2L')}</p>
+    <div class="m2strip">${l.map((x) => `<button type="button" data-m2="${x.c.slug}" class="${x.c.slug === m2.sel ? 'sel' : ''}" aria-pressed="${x.c.slug === m2.sel}"><img src="${m2Img(x, 330)}" alt="" loading="lazy"><span>${esc(x.c.name)}</span></button>`).join('')}</div>
+    <div class="m2grid"><div id="m2panel" class="m2panel" aria-live="polite">${m2Panel()}</div>
+    <div class="mapcard"><figure class="map"><svg viewBox="0 0 600 590" role="group" aria-label="${t('m2T')}"><path class="land" d="${MAP}"/>
+      ${l.map((x) => `<a href="?city=${x.c.slug}" data-m2="${x.c.slug}" class="d2${x.c.slug === m2.sel ? ' sel' : ''}" aria-label="${esc(x.c.name)}"><circle class="hit" cx="${mx(x.c)}" cy="${my(x.c)}" r="16"/><circle cx="${mx(x.c)}" cy="${my(x.c)}" r="8"/><text x="${mx(x.c)}" y="${my(x.c) - 15}" text-anchor="${x.c.lng > 18.4 ? 'end' : x.c.lng < 14 ? 'start' : 'middle'}">${esc(x.c.name)}</text></a>`).join('')}
+    </svg></figure></div></div></section><section class="wrap"><h2>${t('timeT')}`); };
+const m2At = (e) => e.target.closest && e.target.closest('[data-m2]');
+document.addEventListener('mouseover', (e) => { const a = m2At(e); if (a) m2Pick(a.dataset.m2); });
+document.addEventListener('focusin', (e) => { const a = m2At(e); if (a) m2Pick(a.dataset.m2); });
+document.addEventListener('click', (e) => { const a = m2At(e); if (!a) return; if (a.tagName !== 'BUTTON') { e.preventDefault(); e.stopPropagation(); } m2Pick(a.dataset.m2); }, true);
+document.head.insertAdjacentHTML('beforeend', `<style>
+.m2strip{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:20px}
+.m2strip button{position:relative;padding:0;border:3px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--deep);aspect-ratio:4/3;font:inherit;-webkit-tap-highlight-color:transparent}
+.m2strip img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}.m2strip button:hover img{transform:scale(1.06)}
+.m2strip span{position:absolute;inset:auto 0 0 0;padding:18px 8px 6px;color:#fff;font-weight:700;font-size:.92rem;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.m2strip button.sel{border-color:var(--red)}
+.m2grid{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:stretch;margin-top:18px}
+.m2panel{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}.m2panel>img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--mist)}
+.m2txt{padding:16px 20px 18px}.m2txt h3{margin:0 0 4px;font-size:1.5rem}.m2txt p{margin:0 0 8px}.m2btn{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px}.m2txt small{color:var(--soft)}
+.d2 circle{fill:#fff;stroke:var(--deep);stroke-width:2}.d2 .hit{fill:transparent;stroke:none}.d2.sel circle:not(.hit){fill:var(--red);stroke:#fff;stroke-width:3;r:11px}
+.d2 text{font:600 17px Figtree,sans-serif;fill:#fff;paint-order:stroke;stroke:var(--deep);stroke-width:5px;opacity:0;pointer-events:none}.d2.sel text{opacity:1}.d2:focus-visible{outline:0}.d2:focus-visible circle:not(.hit){stroke:#f2b705}
+@media (max-width:760px){.m2strip{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}.m2strip button{flex:0 0 38%;scroll-snap-align:start}.m2grid{grid-template-columns:1fr;gap:14px}}
+</style>`);
+
+// Footer: links to official Croatian sources. Plain text links on purpose: we show no official logo or label, because none has been granted to us.
+Object.assign(TEXT, { offT: ['Official information for visitors', 'Službene informacije za posjetitelje'], offN: ['Links to official sources. They are independent of us and do not endorse this site.', 'Poveznice na službene izvore. Neovisni su o nama i ne podupiru ovu stranicu.'],
+  off1: ['Croatian National Tourist Board', 'Hrvatska turistička zajednica'], off2: ['Ministry of Tourism and Sport', 'Ministarstvo turizma i sporta'], off3: ['Road and ferry conditions (HAK)', 'Stanje na cestama i trajektima (HAK)'], off4: ['Weather and sea forecast (DHMZ)', 'Vremenska prognoza i more (DHMZ)'], off5: ['Emergency number 112', 'Hitni broj 112'] });
+const shell1 = shell;
+shell = (q) => { shell1(q); const l = document.querySelector('#foot .legal'); if (!l || document.querySelector('#foot .offi')) return;
+  l.insertAdjacentHTML('beforebegin', `<div class="offi"><h4>${t('offT')}</h4><ul>${[['off1', 'https://croatia.hr'], ['off2', 'https://mint.gov.hr'], ['off3', 'https://www.hak.hr'], ['off4', 'https://meteo.hr']].map(([k, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t(k)}</a></li>`).join('')}<li><a href="tel:112">${t('off5')}</a></li></ul><p>${t('offN')}</p></div>`); };
+document.head.insertAdjacentHTML('beforeend', `<style>#foot .offi{border-top:1px solid rgba(255,255,255,.16);margin-top:28px;padding-top:20px}#foot .offi ul{display:flex;flex-wrap:wrap;gap:8px 22px}#foot .offi p{margin:10px 0 0;font-size:.85rem;opacity:.7}</style>`);
