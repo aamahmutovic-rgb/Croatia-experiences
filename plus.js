@@ -218,16 +218,25 @@ clicks.itAi = async (b) => { const box = b.closest('.itin'), f = b.closest('form
   const h = f.hours.value; clicks.itMake(box.querySelector('[data-c=itMake]')); if (h) f.hours.value = h; toast(t('aiDone')); };
 document.head.insertAdjacentHTML('beforeend', `<style>.itai{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.itai h4{margin:0 0 4px}.itn{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;box-sizing:border-box;margin-bottom:8px}</style>`);
 
-// Payment: the supplier collects the whole price from the guest (cash included), we only invoice our commission.
+// Payment (Ale, 2026-12-25): the guest pays our commission online as a deposit when booking and the rest to the supplier on the spot.
+// The online deposit is not built yet, so the texts say it is being set up and guests are not told to pay anything online.
 Object.assign(TEXT, {
-  payT: ['You collect the full price. We only invoice our commission.', 'Vi naplaćujete cijeli iznos. Mi fakturiramo samo svoju proviziju.'],
-  payL: ['The guest pays you directly, in cash or by card, however you already work. No money waits with us and there are no payouts to chase. After the tour we invoice you only the commission you chose, from 10%.', 'Gost plaća izravno vama, gotovinom ili karticom, kako već radite. Novac ne stoji kod nas i ne čekate isplate. Nakon ture vam fakturiramo samo proviziju koju ste odabrali, od 10%.'],
-  pay1: ['Cash is fine', 'Gotovina je u redu'], pay1t: ['Take payment on the day, the way your guests are used to.', 'Naplatite na dan ture, onako kako su vaši gosti navikli.'],
-  pay2: ['Your receipt, your guest', 'Vaš račun, vaš gost'], pay2t: ['You issue the receipt to the guest, as for any other sale.', 'Račun gostu izdajete vi, kao i za svaku drugu prodaju.'],
-  pay3: ['Only the commission comes to us', 'Nama ide samo provizija'], pay3t: ['It is worked out on the confirmed booking and shown in your portal before you confirm.', 'Računa se na potvrđenu rezervaciju i vidite je u portalu prije potvrde.'],
+  payT: ['The guest pays you. We keep only a small deposit.', 'Gost plaća vama. Mi zadržavamo samo malu kaparu.'],
+  payL: ['When booking, the guest pays a deposit online that equals our commission, from 10%. Everything else the guest pays directly to you on the day, in cash or by card, however you already work. No money of yours waits with us, there are no payouts to chase and no invoices from us to pay.', 'Pri rezervaciji gost online plaća kaparu koja je jednaka našoj proviziji, od 10%. Sve ostalo gost plaća izravno vama na dan ture, gotovinom ili karticom, kako već radite. Vaš novac ne stoji kod nas, ne čekate isplate i ne plaćate nam fakture.'],
+  pay1: ['Cash is fine', 'Gotovina je u redu'], pay1t: ['Take the rest of the price on the day, the way your guests are used to.', 'Ostatak cijene naplatite na dan ture, onako kako su vaši gosti navikli.'],
+  pay2: ['Fewer no-shows', 'Manje nedolazaka'], pay2t: ['A guest who has paid a deposit is far more likely to turn up.', 'Gost koji je platio kaparu puno će vjerojatnije doći.'],
+  pay3: ['Being set up', 'U pripremi'], pay3t: ['Online deposit payment is being set up. Until it is live, bookings come as requests and no deposit is taken.', 'Online plaćanje kapare je u pripremi. Dok ne proradi, rezervacije stižu kao upiti i kapara se ne naplaćuje.'],
   a1: ['No. A request is free. Once the supplier confirms the date and the price, you pay the supplier directly, in cash or by card, as they offer.', 'Ne. Upit je besplatan. Kad supplier potvrdi termin i cijenu, plaćate izravno supplieru, gotovinom ili karticom, kako on nudi.'],
-  prep3: ['Tax number (OIB) and IBAN, for our commission invoices', 'OIB i IBAN, za naše fakture provizije'],
+  prep3: ['Tax number (OIB) and IBAN', 'OIB i IBAN'],
 });
 const suppliersPage1 = pages.suppliers;
 pages.suppliers = () => suppliersPage1().replace('<div class="wrap"><section>', `<div class="wrap"><section class="paysec"><h2>${t('payT')}</h2><p class="sel">${t('payL')}</p><ol class="steps">${[1, 2, 3].map((i) => `<li><h3>${t('pay' + i)}</h3><p>${t('pay' + i + 't')}</p></li>`).join('')}</ol></section><section>`);
 Object.assign(TEXT, { st2t: ['Add your company, licence, tax details, tours, photos and prices.', 'Dodajte tvrtku, licencu, porezne podatke, ture, fotografije i cijene.'] });
+
+// Home: instead of one mixed grid, a "top tours" block per town (Ale, 2026-12-25). Order inside a block is our normal ranking.
+Object.assign(TEXT, { topIn: ['Top tours in {c}', 'Najbolje ture: {c}'], soonIn: ['Opening soon in {c}', 'Uskoro: {c}'], topAll: ['All tours in {c}', 'Sve ture: {c}'] });
+const home1 = pages.home;
+pages.home = async (q) => { const h = await home1(q), a = h.indexOf(`<section class="wrap"><div class="row"><div><h2>${t('openNow')}`), b = a < 0 ? -1 : h.indexOf('</section>', a); if (b < 0) return h;
+  const towns = ['dubrovnik', ...TOWNS.map((x) => x[0])].filter((s, i, l) => l.indexOf(s) === i).map((s) => D.cities.find((c) => c.slug === s)).filter(Boolean)
+    .map((c) => [c, D.tours.filter((x) => x.city === c.slug)]).filter((x) => x[1].length).slice(0, 6);
+  return h.slice(0, a) + towns.map(([c, l], i) => `<section class="wrap topin"><div class="row"><div><h2>${esc(t(l.some(isOpen) ? 'topIn' : 'soonIn', { c: c.name }))}</h2></div><a class="more" href="?city=${c.slug}">${esc(t('topAll', { c: c.name }))}</a></div>${grid(l.slice(0, i ? 4 : 8))}</section>`).join('') + h.slice(b + 10); };
