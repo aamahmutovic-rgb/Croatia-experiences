@@ -178,3 +178,25 @@ const shell1 = shell;
 shell = (q) => { shell1(q); const l = document.querySelector('#foot .legal'); if (!l || document.querySelector('#foot .offi')) return;
   l.insertAdjacentHTML('beforebegin', `<div class="offi"><h4>${t('offT')}</h4><ul>${[['off1', 'https://croatia.hr'], ['off2', 'https://mint.gov.hr'], ['off3', 'https://www.hak.hr'], ['off4', 'https://meteo.hr']].map(([k, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t(k)}</a></li>`).join('')}<li><a href="tel:112">${t('off5')}</a></li></ul><p>${t('offN')}</p></div>`); };
 document.head.insertAdjacentHTML('beforeend', `<style>#foot .offi{border-top:1px solid rgba(255,255,255,.16);margin-top:28px;padding-top:20px}#foot .offi ul{display:flex;flex-wrap:wrap;gap:8px 22px}#foot .offi p{margin:10px 0 0;font-size:.85rem;opacity:.7}</style>`);
+
+// Supplier portal: itinerary helper. The supplier lists the stops with minutes, we work out the clock times, fill in "Stops" and the duration.
+Object.assign(TEXT, {
+  itT: ['Itinerary helper', 'Pomoćnik za plan ture'], itL: ['Add each stop in order with the minutes you spend there. We work out the times and fill in the stops and the duration for you. You can still edit the result.', 'Dodajte stanice redom i minute koje tamo provodite. Mi izračunamo vremena i upišemo stanice i trajanje. Rezultat i dalje možete urediti.'],
+  itStart: ['Start time', 'Vrijeme polaska'], itPlace: ['Stop or place', 'Stanica ili mjesto'], itMin: ['Minutes', 'Minute'], itWhat: ['What happens there', 'Što se tamo radi'],
+  itAdd: ['Add a stop', 'Dodaj stanicu'], itMake: ['Fill in the itinerary', 'Upiši plan ture'], itDone: ['Itinerary filled in: {n} stops, {h} h', 'Plan je upisan: {n} stanica, {h} h'], itNeed: ['Add at least two stops with minutes.', 'Dodajte barem dvije stanice s minutama.'],
+});
+const itRow = (p = '', m = '', w = '') => `<div class="itrow"><input class="itp" maxlength="60" placeholder="${t('itPlace')}" aria-label="${t('itPlace')}" value="${esc(p)}"><input class="itm" type="number" min="5" max="1440" step="5" placeholder="${t('itMin')}" aria-label="${t('itMin')}" value="${esc(m)}"><input class="itw" maxlength="110" placeholder="${t('itWhat')}" aria-label="${t('itWhat')}" value="${esc(w)}"></div>`;
+const tourForm0 = tourForm;
+tourForm = (x) => { const old = (x.route || []).map((l) => l.match(/^(\d\d:\d\d) ([^:]+?)(?:: (.*?))? \((\d+) min\)$/)), ok = old.length > 1 && old.every(Boolean);
+  return tourForm0(x).replace('<div class="thumbs full"', `<div class="itin full"><h3>${t('itT')}</h3><p class="muted">${t('itL')}</p><label>${t('itStart')} <input type="time" class="its" value="${ok ? old[0][1] : '09:00'}"></label>
+    <div class="itrows">${ok ? old.map((m) => itRow(m[2], m[4], m[3] || '')).join('') : itRow() + itRow() + itRow()}</div>
+    <p><button type="button" class="btn sm ghost" data-c="itAdd">${t('itAdd')}</button> <button type="button" class="btn sm" data-c="itMake">${t('itMake')}</button></p></div><div class="thumbs full"`); };
+clicks.itAdd = (b) => { const r = b.closest('.itin').querySelector('.itrows'); if (r.children.length < 20) { r.insertAdjacentHTML('beforeend', itRow()); r.lastElementChild.querySelector('input').focus(); } };
+clicks.itMake = (b) => { const box = b.closest('.itin'), f = b.closest('form'), clean = (s) => s.replace(/[\n:()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const rows = [...box.querySelectorAll('.itrow')].map((r) => ({ p: clean(r.querySelector('.itp').value), m: Math.round(+r.querySelector('.itm').value), w: clean(r.querySelector('.itw').value) })).filter((r) => r.p && r.m >= 5 && r.m <= 1440);
+  if (rows.length < 2) { toast(t('itNeed')); return; }
+  const [h0, m0] = (box.querySelector('.its').value || '09:00').split(':').map(Number); let at = h0 * 60 + m0, sum = 0;
+  f.route.value = rows.map((r) => { const s = `${String(Math.floor(at / 60) % 24).padStart(2, '0')}:${String(at % 60).padStart(2, '0')} ${r.p}${r.w ? ': ' + r.w : ''} (${r.m} min)`; at += r.m; sum += r.m; return s; }).join('\n');
+  const h = Math.min(240, Math.max(0.25, Math.round(sum / 15) / 4)); f.hours.value = h; toast(t('itDone', { n: rows.length, h })); };
+document.head.insertAdjacentHTML('beforeend', `<style>.itin{background:var(--mist);border-radius:12px;padding:16px 18px}.itin h3{margin:0 0 4px}.itin .muted{margin:0 0 10px}.itrows{display:grid;gap:8px;margin:12px 0}.itrow{display:grid;grid-template-columns:1.2fr 90px 2fr;gap:8px}.itrow input,.its{padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;min-width:0}.itin p{margin:0}
+@media (max-width:760px){.itrow{grid-template-columns:1fr 84px}.itrow .itw{grid-column:1/-1}.itrow{padding-bottom:8px;border-bottom:1px solid var(--line)}}</style>`);
