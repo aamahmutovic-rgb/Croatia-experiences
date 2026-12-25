@@ -55,6 +55,7 @@ const api = (() => {
     edit: (q, body) => call('/rest/v1/' + q, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } }),
     remove: (q) => call('/rest/v1/' + q, { method: 'DELETE' }),
     fn: (name, body = {}) => call('/rest/v1/rpc/' + name, { method: 'POST', body }),
+    ai: (body) => call('/functions/v1/itinerary', { method: 'POST', body }),
     upload: (bucket, path, file) => call(`/storage/v1/object/${bucket}/${path}`, { method: 'POST', body: file, raw: true, headers: { 'Content-Type': file.type } }),
     removeFile: (bucket, path) => call(`/storage/v1/object/${bucket}/${path}`, { method: 'DELETE' }),
     async fileLink(bucket, path) { return CX.api + '/storage/v1' + (await call(`/storage/v1/object/sign/${bucket}/${path}`, { method: 'POST', body: { expiresIn: 60 } })).signedURL; },

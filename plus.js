@@ -200,3 +200,20 @@ clicks.itMake = (b) => { const box = b.closest('.itin'), f = b.closest('form'), 
   const h = Math.min(240, Math.max(0.25, Math.round(sum / 15) / 4)); f.hours.value = h; toast(t('itDone', { n: rows.length, h })); };
 document.head.insertAdjacentHTML('beforeend', `<style>.itin{background:var(--mist);border-radius:12px;padding:16px 18px}.itin h3{margin:0 0 4px}.itin .muted{margin:0 0 10px}.itrows{display:grid;gap:8px;margin:12px 0}.itrow{display:grid;grid-template-columns:1.2fr 90px 2fr;gap:8px}.itrow input,.its{padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;min-width:0}.itin p{margin:0}
 @media (max-width:760px){.itrow{grid-template-columns:1fr 84px}.itrow .itw{grid-column:1/-1}.itrow{padding-bottom:8px;border-bottom:1px solid var(--line)}}</style>`);
+
+// Itinerary helper, AI part: the supplier types rough notes, our server function asks Claude for a draft and the form is filled in.
+Object.assign(TEXT, {
+  aiT: ['Or let AI write a draft', 'Ili neka AI napiše nacrt'], aiL: ['Write a few rough notes: where you go, what guests do, what is included. AI writes the description and the stops. Check everything before you send it for review.', 'Napišite par natuknica: kamo idete, što gosti rade, što je uključeno. AI napiše opis i stanice. Sve provjerite prije slanja na pregled.'],
+  aiN: ['Your notes', 'Vaše natuknice'], aiGo: ['Write a draft with AI', 'Napiši nacrt uz AI'], aiDone: ['Draft is in. Please read it and correct what is not right.', 'Nacrt je upisan. Pročitajte ga i ispravite što nije točno.'], aiKeep: ['Replace the description you already wrote?', 'Zamijeniti opis koji ste već napisali?'],
+  e_ai_off: ['The AI helper is not switched on yet.', 'AI pomoćnik još nije uključen.'], e_ai_budget: ['The AI helper has reached its limit for today. Please try again tomorrow.', 'AI pomoćnik je dosegnuo današnji limit. Probajte ponovno sutra.'],
+  e_ai_limit: ['You have used the AI helper 10 times today. Please try again tomorrow.', 'Danas ste AI pomoćnika koristili 10 puta. Probajte ponovno sutra.'], e_ai_short: ['Add a title and at least a sentence of notes first.', 'Prvo upišite naziv i barem rečenicu natuknica.'], e_ai_failed: ['The AI helper could not write a draft. Please try again.', 'AI pomoćnik nije uspio napisati nacrt. Probajte ponovno.'],
+});
+const tourForm2 = tourForm;
+tourForm = (x) => tourForm2(x).replace('</div><div class="thumbs full"', `<div class="itai"><h4>${t('aiT')}</h4><p class="muted">${t('aiL')}</p><textarea class="itn" rows="4" maxlength="1500" aria-label="${t('aiN')}" placeholder="${t('aiN')}"></textarea><p><button type="button" class="btn sm" data-c="itAi">${t('aiGo')}</button></p></div></div><div class="thumbs full"`);
+clicks.itAi = async (b) => { const box = b.closest('.itin'), f = b.closest('form');
+  const d = await api.ai({ title: f.title.value, city: f.city.selectedOptions[0] ? f.city.selectedOptions[0].textContent : '', category: f.category.value, hours: f.hours.value, notes: box.querySelector('.itn').value, lang: LANG });
+  box.querySelector('.itrows').innerHTML = d.stops.map((s) => itRow(s.place, s.minutes, s.what)).join('');
+  if (f.description.value.trim().length < 20 || confirm(t('aiKeep'))) f.description.value = d.description;
+  if (d.includes.length && !f.includes.value.trim()) f.includes.value = d.includes.join('\n');
+  const h = f.hours.value; clicks.itMake(box.querySelector('[data-c=itMake]')); if (h) f.hours.value = h; toast(t('aiDone')); };
+document.head.insertAdjacentHTML('beforeend', `<style>.itai{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.itai h4{margin:0 0 4px}.itn{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;box-sizing:border-box;margin-bottom:8px}</style>`);
