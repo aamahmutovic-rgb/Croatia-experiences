@@ -25,7 +25,7 @@ const BLOG = {
 pages.blog = async (q) => {
   const c = D.cities.find((x) => x.slug === q.get('city'));
   if (!c) {
-    return `<div class="wrap"><h1>${t('blog')}</h1><p>${t('blogLead', { n: D.cities.length })}</p>${BLOG.note()}
+    return `<div class="wrap"><h1>${t('blog')}</h1><p>${t('blogLead', { n: D.cities.length })}</p>${BLOG.note()}${typeof GUIDE !== 'undefined' ? `<div class="gtrips"><a href="?p=food"><b>${esc(t('foodT', { n: D.cities.length }))}</b><span>${t('foodLead')}</span></a></div>` : ''}
       <div class="regions">${REGIONS.map((r) => `<div><h3>${t(r)}</h3><ul>${D.cities.filter((x) => x.region === r).map((x) => `<li><a href="?p=blog&city=${x.slug}">${esc(x.name)}</a></li>`).join('')}</ul></div>`).join('')}</div></div>`;
   }
   const l = await BLOG.load(c.slug);

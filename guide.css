@@ -10,5 +10,6 @@
 .gday{border-top:1px solid var(--line);padding:22px 0}.gday h3{margin:0 0 8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.gday .grid{margin-top:16px}
 .gleg{border-top:1px solid var(--line);padding:18px 0}.gleg h3{margin:0 0 8px}.gleg dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 16px;margin:0}.gleg dt{font-weight:600}.gleg dd{margin:0}
 .glinks ul{list-style:none;padding:0;margin:14px 0 0;columns:2 280px;column-gap:32px}.glinks li{padding:4px 0;break-inside:avoid}
+.gfood{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:8px 40px;margin-top:14px}.gfood>div{border-top:1px solid var(--line);padding:18px 0}.gfood h3{margin:2px 0 6px}.gfood p{margin:0 0 8px}.gfood .meta a{color:inherit}
 @media(max-width:900px){.gtop,.gtop>.gside:only-child{grid-template-columns:1fr}.gside{position:static}.gnames{columns:2}}
 @media(max-width:520px){.gten li{grid-template-columns:1fr;gap:12px}.gten .ph{aspect-ratio:16/9}.gleg dl{grid-template-columns:1fr;gap:2px}.gleg dd{margin-bottom:8px}.gnames{columns:1}}

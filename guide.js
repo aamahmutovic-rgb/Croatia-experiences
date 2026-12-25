@@ -13,6 +13,9 @@ Object.assign(TEXT, {
   links: ['Official links', 'Službeni linkovi'], visit: ['Official tourist information for {c}', 'Službene turističke informacije: {c}'],
   todoAll: ['Things to do in every town', 'Što raditi u svakom mjestu'], near: ['Around this tour', 'U blizini ove ture'],
   guideLang: ['', 'Opisi su na engleskom jeziku.'],
+  food: ['Taste Croatia', 'Okusi Hrvatske'], foodT: ['Taste Croatia: one local dish in each of {n} towns', 'Okusi Hrvatske: jedno domaće jelo u svakom od {n} mjesta'],
+  foodLead: ['Croatia does not have one cuisine. It has dozens, and many dishes belong to a single town or island. This is what to order where, and the food and wine tours that take you to the people who make it.', 'Hrvatska nema jednu kuhinju, nego desetke, a mnoga jela pripadaju samo jednom gradu ili otoku. Ovdje piše što gdje naručiti, uz gastro ture koje vas vode do ljudi koji to rade.'],
+  foodTour: ['Taste it on a tour', 'Probajte na turi'], foodTown: ['Tours in {c}', 'Ture: {c}'], foodAll: ['All food and wine tours', 'Sve gastro i vinske ture'],
 });
 const GUIDE = {
   cache: {}, trips: null,
@@ -90,6 +93,15 @@ pages.todo = async (q) => {
     ${tours.length ? `<section><h2>${esc(t('tripTours', { c: c.name }))}</h2>${grid(tours.slice(0, 8))}<p class="run"><a href="?city=${c.slug}">${esc(c.name)}: ${t('tours')}</a></p></section>` : ''}
     ${await GUIDE.here(c)}${posts.length ? `<section><h2>${esc(t('blogCity', { c: c.name }))}</h2>${BLOG.list(c.slug, posts)}</section>` : ''}${GUIDE.links(d, g, c)}</div>`;
 };
+pages.food = async () => {
+  const r = await fetch('guide/food.json'); if (!r.ok) throw new Error('load');
+  const l = await r.json(), eat = D.tours.filter((x) => x.category === 'food').sort((a, b) => isOpen(b) - isOpen(a));
+  document.title = `${t('food')} | ${CX.name}`;
+  return `<div class="wrap"><nav class="crumb"><a href="?p=blog">${t('blog')}</a></nav><h1>${esc(t('foodT', { n: l.length }))}</h1><p class="intro">${t('foodLead')}</p>${GUIDE.note()}
+    ${REGIONS.map((reg) => { const cs = D.cities.filter((c) => c.region === reg && l.some((x) => x.town === c.slug)); return cs.length ? `<section><h2>${t(reg)}</h2><div class="gfood">${cs.map((c) => { const x = l.find((y) => y.town === c.slug), tour = eat.find((y) => y.city === c.slug);
+      return `<div><p class="meta"><a href="?city=${c.slug}">${esc(c.name)}</a></p><h3 lang="en">${esc(x.name)}</h3><p lang="en">${esc(x.text)}</p><p>${tour ? `${t('foodTour')}: <a href="?tour=${esc(tour.slug)}">${esc(tour.title)}</a>${isOpen(tour) ? '' : ` <span class="meta">(${t('planned')})</span>`}` : `<a href="?city=${c.slug}">${esc(t('foodTown', { c: c.name }))}</a>`}</p></div>`; }).join('')}</div></section>` : ''; }).join('')}
+    ${eat.length ? `<section><h2>${t('foodAll')}</h2>${grid(eat.slice(0, 12))}<p class="run"><a href="?p=tours&cat=food">${t('foodAll')}</a></p></section>` : ''}</div>`;
+};
 pages.trips = async () => {
   const d = await GUIDE.all();
   return `<div class="wrap"><h1>${t('tripsT')}</h1><p class="intro">${t('tripsLead')}</p>${GUIDE.note()}${GUIDE.cards(d.trips)}${GUIDE.links(d)}</div>`;
@@ -117,7 +129,7 @@ pages.trip = async (q) => {
     bar(q);
     const cur = q.get('p');
     $('#top nav').insertAdjacentHTML('beforeend', `<a href="?p=trips"${['trips', 'trip'].includes(cur) ? ' aria-current="page"' : ''}>${t('trips')}</a>`);
-    $('#foot nav').insertAdjacentHTML('afterbegin', `<a href="?p=todo">${t('todo')}</a>`);
+    $('#foot nav').insertAdjacentHTML('afterbegin', `<a href="?p=todo">${t('todo')}</a><a href="?p=food">${t('food')}</a>`);
   };
   pages.tour = async (q) => {
     const html = await tour.call(pages, q), x = D.tours.find((y) => y.slug === q.get('tour')), c = x && D.cities.find((y) => y.slug === x.city);
