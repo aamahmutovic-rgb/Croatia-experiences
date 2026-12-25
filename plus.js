@@ -240,3 +240,11 @@ pages.home = async (q) => { const h = await home1(q), a = h.indexOf(`<section cl
   const towns = ['dubrovnik', ...TOWNS.map((x) => x[0])].filter((s, i, l) => l.indexOf(s) === i).map((s) => D.cities.find((c) => c.slug === s)).filter(Boolean)
     .map((c) => [c, D.tours.filter((x) => x.city === c.slug)]).filter((x) => x[1].length).slice(0, 6);
   return h.slice(0, a) + towns.map(([c, l], i) => `<section class="wrap topin"><div class="row"><div><h2>${esc(t(l.some(isOpen) ? 'topIn' : 'soonIn', { c: c.name }))}</h2></div><a class="more" href="?city=${c.slug}">${esc(t('topAll', { c: c.name }))}</a></div>${grid(l.slice(0, i ? 4 : 8))}</section>`).join('') + h.slice(b + 10); };
+
+// The supplier is named only on the tour's own page, in small print, with a link to this profile (Ale, 2026-12-25).
+Object.assign(TEXT, { runByL: ['This tour is run by', 'Ovu turu vodi'], bookedOn: ['You book it here, on Croatia Experiences.', 'Rezervirate je ovdje, na Croatia Experiences.'], supplier: ['Supplier', 'Supplier'],
+  supL2: ['A local supplier on Croatia Experiences. These are the tours they run.', 'Lokalni supplier na Croatia Experiences. Ovo su ture koje vodi.'], supNone: ['We could not find this supplier.', 'Nismo pronašli ovog suppliera.'],
+  d1t: ['No agency in between. The company that runs your tour is named on the tour page.', 'Bez agencije između. Tvrtka koja vodi turu navedena je na stranici ture.'] });
+pages.supplier = (q) => { const s = q.get('s') || '', l = D.tours.filter((x) => isOpen(x) && x.supplier_name === s);
+  return l.length ? `<div class="wrap"><h1>${esc(s)}</h1><p class="intro">${t('supL2')}</p>${grid(l)}</div>` : `<div class="wrap narrow"><p class="empty">${t('supNone')}</p></div>`; };
+document.head.insertAdjacentHTML('beforeend', '<style>.runby{font-size:.85rem;color:var(--soft);margin:6px 0 0}.runby a{color:inherit}</style>');

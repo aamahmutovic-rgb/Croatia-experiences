@@ -43,7 +43,7 @@ const card = (x) => `<a class="card" href="?tour=${esc(x.slug)}">
   ${img(x.images[0], x.title, '', true, 500)}
   ${!isOpen(x) ? `<span class="tag">${t('planned')}</span>` : x.bestseller ? `<span class="tag best">${t('best')}</span>` : ''}${promoted(x) ? `<span class="tag ad" title="${esc(t('promotedT'))}">${t('promoted')}</span>` : ''}
   <div class="cb"><p class="meta">${esc(cityOf(x.city).name)}, ${t(x.category).toLowerCase()}${x.hours ? ', ' + length(x) : ''}</p>
-  <h3>${esc(x.title)}</h3>${starLine(x)}${x.supplier_name && isOpen(x) ? `<p class="by">${esc(t('runBy', { s: x.supplier_name }))}</p>` : ''}${price(x)}</div></a>`;
+  <h3>${esc(x.title)}</h3>${starLine(x)}${price(x)}</div></a>`;
 // Rating shown for a tour: our own guest ratings first, otherwise the total the supplier already published, with its source
 const rated = (x) => x.rating_count ? [+x.rating_avg, x.rating_count, ''] : x.ext_count ? [+x.ext_rating, x.ext_count, x.ext_source] : null;
 const starIcons = (r) => `<span class="stars" style="--r:${+r}" aria-hidden="true">★★★★★</span>`;
@@ -125,7 +125,7 @@ const pages = {
     const same = D.tours.filter((y) => y.city === x.city && y.id !== x.id).sort((a, b) => (b.category === x.category) - (a.category === x.category) || isOpen(b) - isOpen(a)).slice(0, 4);
     return `<div class="wrap"><nav class="crumb"><a href="?city=${c.slug}">${esc(c.name)}</a> / ${t(x.category)}</nav><h1>${esc(x.title)}</h1>
       ${x.bestseller || promoted(x) ? `<p class="marks">${x.bestseller ? `<span class="tag best">${t('best')}</span>` : ''}${promoted(x) ? `<span class="tag ad" title="${esc(t('promotedT'))}">${t('promoted')}</span>` : ''}</p>` : ''}${starLine(x)}
-      <p class="facts">${[open && x.supplier_name && t('bookedHere', { s: x.supplier_name }), length(x), open && t('upTo', { n: x.max_guests })].filter(Boolean).map((f) => `<span>${esc(f)}</span>`).join('')}</p>
+      <p class="facts">${[length(x), open && t('upTo', { n: x.max_guests })].filter(Boolean).map((f) => `<span>${esc(f)}</span>`).join('')}</p>${open && x.supplier_name ? `<p class="runby">${t('runByL')} <a href="?p=supplier&s=${encodeURIComponent(x.supplier_name)}">${esc(x.supplier_name)}</a>. ${t('bookedOn')}</p>` : ''}
       <div class="gal g${Math.min(3, x.images.length)}">${x.images.slice(0, 3).map((p, i) => img(p, x.title, '', i > 0, 1280)).join('')}</div>
       ${x.credit ? `<p class="credit">${t('photo')}: ${esc(x.credit)}</p>` : ''}
       <div class="tour"><div class="tx"><h2>${t('about')}</h2><p>${esc(x.description).replace(/\n+/g, '</p><p>')}</p>${list('route', x.route, 'ol')}${list('included', x.includes)}
